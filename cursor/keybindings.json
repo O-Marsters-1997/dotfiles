@@ -1,0 +1,16 @@
+// Place your key bindings in this file to override the defaults
+[
+    {
+        "key": "cmd+i",
+        "command": "composerMode.agent"
+    },
+    {
+        "key": "cmd+' cmd+'",
+        "command": "workbench.files.action.collapseExplorerFolders"
+    },
+    {
+        "key": "alt+cmd+s",
+        "command": "-workbench.action.toggleUnifiedSidebar",
+        "when": "cursor.agentIdeUnification.enabled && !isAuxiliaryWindowFocusedContext"
+    }
+]
