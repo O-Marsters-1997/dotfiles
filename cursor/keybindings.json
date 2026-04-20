@@ -1,16 +1,34 @@
 // Place your key bindings in this file to override the defaults
 [
-    {
-        "key": "cmd+i",
-        "command": "composerMode.agent"
+  {
+    "key": "cmd+i",
+    "command": "composerMode.agent",
+  },
+  {
+    "key": "cmd+' cmd+'",
+    "command": "workbench.files.action.collapseExplorerFolders",
+  },
+  {
+    "key": "alt+cmd+s",
+    "command": "-workbench.action.toggleUnifiedSidebar",
+    "when": "cursor.agentIdeUnification.enabled && !isAuxiliaryWindowFocusedContext",
+  },
+  {
+    "key": "shift+enter",
+    "command": "workbench.action.terminal.sendSequence",
+    "args": {
+      "text": "\u001b\r",
     },
-    {
-        "key": "cmd+' cmd+'",
-        "command": "workbench.files.action.collapseExplorerFolders"
-    },
-    {
-        "key": "alt+cmd+s",
-        "command": "-workbench.action.toggleUnifiedSidebar",
-        "when": "cursor.agentIdeUnification.enabled && !isAuxiliaryWindowFocusedContext"
-    }
+    "when": "terminalFocus",
+  },
+  {
+    "key": "alt+cmd+s",
+    "command": "workbench.action.toggleUnifiedSidebarFromKeyboard",
+    "when": "cursor.agentIdeUnification.enabled == true && !isAuxiliaryWindowFocusedContext",
+  },
+  {
+    "key": "ctrl+alt+g",
+    "command": "workbench.action.tasks.runTask",
+    "args": "Open in Ghostty",
+  },
 ]
