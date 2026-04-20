@@ -1,1 +1,14 @@
-/Users/olly/.dotfiles/cmux/settings.json
+{
+  "$schema": "https://cmux.com/schemas/settings.json",
+  "app": {
+    "appearance": "dark",
+    "minimalMode": true
+  },
+  "sidebarAppearance": {
+    "darkModeTintColor": "#232136",
+    "tintOpacity": 0.12
+  },
+  "terminal": {
+    "showScrollBar": false
+  }
+}

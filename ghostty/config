@@ -1,1 +1,10 @@
-/Users/olly/.dotfiles/ghostty/config
+font-family = JetBrains Mono
+font-size = 13
+theme = rose-pine-moon
+
+window-padding-x = 12
+window-padding-y = 10
+window-padding-balance = true
+
+cursor-style = bar
+cursor-style-blink = true
