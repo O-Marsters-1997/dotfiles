@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Dev + Files",
+    "description": "Main terminal (left 65%) + yazi file browser (right 35%)",
+    "cwd": "~/",
+    "layout": {
+      "type": "split",
+      "direction": "horizontal",
+      "ratio": 0.65,
+      "children": [
+        {
+          "type": "pane",
+          "surfaces": [{ "type": "terminal" }]
+        },
+        {
+          "type": "pane",
+          "surfaces": [{ "type": "terminal", "command": "yazi" }]
+        }
+      ]
+    }
+  }
+]

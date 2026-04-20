@@ -1,0 +1,14 @@
+{
+  "sync": {
+    "files": [
+      ".claude/settings.local.json",
+      ".env",
+      ".env.docker-compose",
+      ".vscode/settings.json",
+      ".vscode/tasks.json",
+      ".vscode/launch.json",
+      ".vscode/extensions.json",
+      ".vscode/*.code-snippets"
+    ]
+  }
+}

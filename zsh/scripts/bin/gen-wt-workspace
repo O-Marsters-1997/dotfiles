@@ -1,0 +1,415 @@
+#!/usr/bin/env sh
+set -eu
+( set -o pipefail ) 2>/dev/null && set -o pipefail || true
+
+# Generic Git Worktree Workspace Generator
+# Creates individual VS Code workspace files for each git worktree
+# Intelligently copies relevant settings from the main repository
+
+# Configuration
+REPO_ROOT=""
+WORKSPACE_DIR=""
+SYNC_ONLY="false"
+USE_CURRENT_WORKTREE="false"
+VERBOSE="${VERBOSE:-false}"
+
+# Parse command line arguments
+while [ $# -gt 0 ]; do
+    case $1 in
+        --sync-only)
+            SYNC_ONLY="true"
+            shift
+            ;;
+        -c|--use-current)
+            USE_CURRENT_WORKTREE="true"
+            shift
+            ;;
+        --verbose)
+            VERBOSE="true"
+            shift
+            ;;
+        --help|-h)
+            echo "Usage: $0 [REPO_ROOT] [WORKSPACE_DIR] [-c|--use-current] [--sync-only] [--verbose]"
+            echo ""
+            echo "Options:"
+            echo "  -c, --use-current  Use current worktree as configuration source instead of main repo"
+            echo "  --sync-only        Only sync configurations to worktrees, don't regenerate workspace files"
+            echo "  --verbose          Enable verbose logging"
+            echo "  --help             Show this help message"
+            exit 0
+            ;;
+        *)
+            if [ -z "$REPO_ROOT" ]; then
+                REPO_ROOT="$1"
+            elif [ -z "$WORKSPACE_DIR" ]; then
+                WORKSPACE_DIR="$1"
+            fi
+            shift
+            ;;
+    esac
+done
+
+# Function to find the main repository (the one with .git directory)
+find_main_repo() {
+    # Check if we're in a git repository first
+    if ! git rev-parse --show-toplevel >/dev/null 2>&1; then
+        echo "❌ Error: Not in a git repository" >&2
+        exit 1
+    fi
+
+    # Find the main repository from git worktree list
+    # The main repo is the one with a .git directory (not a .git file)
+    git worktree list --porcelain | awk '/^worktree / {print $2}' | while read -r wt_path; do
+        if [ -d "$wt_path/.git" ]; then
+            echo "$wt_path"
+            break
+        fi
+    done
+}
+
+# Set defaults for unspecified arguments
+if [ "$USE_CURRENT_WORKTREE" = "true" ]; then
+    # Use current working directory as source
+    REPO_ROOT="$PWD"
+    echo "🔄 Using current worktree as configuration source: $REPO_ROOT"
+elif [ -z "$REPO_ROOT" ]; then
+    # Default behavior: find and use main repository
+    REPO_ROOT="$(find_main_repo)"
+    if [ -z "$REPO_ROOT" ]; then
+        echo "❌ Error: Could not find main repository" >&2
+        exit 1
+    fi
+    echo "🔄 Using main repository as configuration source: $REPO_ROOT"
+else
+    # If REPO_ROOT was provided as argument, validate it exists
+    if [ ! -d "$REPO_ROOT" ]; then
+        echo "❌ Error: Provided REPO_ROOT does not exist: $REPO_ROOT" >&2
+        exit 1
+    fi
+    echo "🔄 Using specified repository as configuration source: $REPO_ROOT"
+fi
+
+cd "$REPO_ROOT"
+
+# Get repo name for consistent naming
+REPO_NAME="$(basename "$(git rev-parse --show-toplevel)")"
+REPO_NAME_CLEAN="$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g')"
+
+# Set default workspace directory if not provided
+if [ -z "$WORKSPACE_DIR" ]; then
+    WORKSPACE_DIR="$HOME/${REPO_NAME_CLEAN}-workspaces"
+fi
+
+# Create workspace directory if it doesn't exist
+mkdir -p "$WORKSPACE_DIR"
+
+log() {
+    if [ "$VERBOSE" = "true" ]; then
+        echo "🔍 $1" >&2
+    fi
+}
+
+if [ "$SYNC_ONLY" = "true" ]; then
+    echo "🔄 Syncing configurations to all worktrees..."
+else
+    echo "🔄 Generating individual workspace files for each worktree..."
+fi
+echo "📁 Repository: $REPO_NAME"
+echo "📂 Workspace directory: $WORKSPACE_DIR"
+echo ""
+
+# Function to read and process VS Code settings
+read_vscode_settings() {
+    local vscode_dir="$REPO_ROOT/.vscode"
+    local settings_file="$vscode_dir/settings.json"
+
+    if [ -f "$settings_file" ]; then
+        log "Reading settings from $settings_file"
+
+        # Read settings and filter out worktree-specific exclusions
+        jq '
+        # Remove search.exclude entries that reference other worktrees (../pattern)
+        if .["search.exclude"] then
+            .["search.exclude"] = (.["search.exclude"] | to_entries | map(select(.key | test("^\\.\\.") | not)) | from_entries)
+        else . end |
+
+        # Remove files.exclude entries that reference other worktrees (../pattern)
+        if .["files.exclude"] then
+            .["files.exclude"] = (.["files.exclude"] | to_entries | map(select(.key | test("^\\.\\.") | not)) | from_entries)
+        else . end |
+
+        # Add essential settings for worktree isolation
+        . + {
+            "search.useIgnoreFiles": true,
+            "search.followSymlinks": false,
+            "window.title": "${activeEditorShort} — ${rootName} — VS Code"
+        }
+        ' "$settings_file" 2>/dev/null || echo '{}'
+    else
+        log "No settings.json found, using defaults"
+        echo '{
+            "search.useIgnoreFiles": true,
+            "search.followSymlinks": false,
+            "window.title": "${activeEditorShort} — ${rootName} — VS Code"
+        }'
+    fi
+}
+
+# Function to read VS Code extension recommendations
+read_vscode_extensions() {
+    local vscode_dir="$REPO_ROOT/.vscode"
+    local extensions_file="$vscode_dir/extensions.json"
+
+    if [ -f "$extensions_file" ]; then
+        log "Reading extensions from $extensions_file"
+        jq '.recommendations // []' "$extensions_file" 2>/dev/null || echo '[]'
+    else
+        log "No extensions.json found, detecting from common files"
+
+        # Auto-detect extensions based on file types in repo
+        local extensions='[]'
+
+        # Check for Go files
+        if find "$REPO_ROOT" -name "*.go" -type f | head -1 | grep -q .; then
+            extensions="$(echo "$extensions" | jq '. + ["golang.go"]')"
+        fi
+
+        # Check for TypeScript/JavaScript files
+        if find "$REPO_ROOT" -name "*.ts" -o -name "*.js" -o -name "*.tsx" -o -name "*.jsx" -type f | head -1 | grep -q .; then
+            extensions="$(echo "$extensions" | jq '. + ["ms-vscode.vscode-typescript-next"]')"
+        fi
+
+        # Check for package.json (Node.js project)
+        if [ -f "$REPO_ROOT/package.json" ]; then
+            extensions="$(echo "$extensions" | jq '. + ["esbenp.prettier-vscode"]')"
+        fi
+
+        # Check for Python files
+        if find "$REPO_ROOT" -name "*.py" -type f | head -1 | grep -q .; then
+            extensions="$(echo "$extensions" | jq '. + ["ms-python.python"]')"
+        fi
+
+        # Check for Rust files
+        if find "$REPO_ROOT" -name "*.rs" -type f | head -1 | grep -q .; then
+            extensions="$(echo "$extensions" | jq '. + ["rust-lang.rust-analyzer"]')"
+        fi
+
+        # Check for Docker files
+        if [ -f "$REPO_ROOT/Dockerfile" ] || [ -f "$REPO_ROOT/docker-compose.yml" ]; then
+            extensions="$(echo "$extensions" | jq '. + ["ms-azuretools.vscode-docker"]')"
+        fi
+
+        echo "$extensions"
+    fi
+}
+
+# Function to copy .vscode configuration to worktree
+copy_vscode_to_worktree() {
+    local worktree_path="$1"
+    local source_vscode="$REPO_ROOT/.vscode"
+    local dest_vscode="$worktree_path/.vscode"
+
+    if [ ! -d "$source_vscode" ]; then
+        log "No .vscode directory in main repo to copy"
+        return 0
+    fi
+
+    # Check if we're trying to copy to the same location (main repo worktree)
+    local resolved_repo_root="$(cd "$REPO_ROOT" && pwd)"
+    local resolved_worktree="$(cd "$worktree_path" && pwd)"
+
+    if [ "$resolved_repo_root" = "$resolved_worktree" ]; then
+        log "Skipping .vscode copy to main repo (files already present)"
+        return 0
+    fi
+
+    # Create .vscode directory in worktree if it doesn't exist
+    mkdir -p "$dest_vscode"
+
+    # List of files to copy (only the ones allowed by gitignore)
+    local vscode_files="settings.json tasks.json launch.json extensions.json"
+
+    for file in $vscode_files; do
+        local source_file="$source_vscode/$file"
+        local dest_file="$dest_vscode/$file"
+
+        if [ -f "$source_file" ]; then
+            if [ "$file" = "settings.json" ]; then
+                # For settings.json, filter out worktree exclusions
+                log "Copying filtered settings.json to $worktree_path"
+                read_vscode_settings > "$dest_file"
+            else
+                # Copy other files as-is
+                log "Copying $file to $worktree_path"
+                cp "$source_file" "$dest_file"
+            fi
+        fi
+    done
+
+    # Copy any .code-snippets files
+    if ls "$source_vscode"/*.code-snippets >/dev/null 2>&1; then
+        log "Copying code snippets to $worktree_path"
+        cp "$source_vscode"/*.code-snippets "$dest_vscode/" 2>/dev/null || true
+    fi
+}
+
+# Function to sync Claude settings to worktree
+sync_claude_settings() {
+    local worktree_path="$1"
+    local source_claude="$REPO_ROOT/.claude"
+    local dest_claude="$worktree_path/.claude"
+
+    if [ ! -f "$source_claude/settings.local.json" ]; then
+        log "No .claude/settings.local.json in main repo to sync"
+        return 0
+    fi
+
+    # Check if we're trying to copy to the same location (main repo worktree)
+    local resolved_repo_root="$(cd "$REPO_ROOT" && pwd)"
+    local resolved_worktree="$(cd "$worktree_path" && pwd)"
+
+    if [ "$resolved_repo_root" = "$resolved_worktree" ]; then
+        log "Skipping Claude settings sync to main repo (file already present)"
+        return 0
+    fi
+
+    # Create .claude directory in worktree if it doesn't exist
+    mkdir -p "$dest_claude"
+
+    # Copy settings.local.json
+    log "Syncing Claude settings to $worktree_path"
+    cp "$source_claude/settings.local.json" "$dest_claude/settings.local.json"
+}
+
+# Function to sync environment files to worktree
+sync_env_files() {
+    local worktree_path="$1"
+    local source_env="$REPO_ROOT/.env"
+    local source_env_docker="$REPO_ROOT/.env.docker-compose"
+
+    # Check if we're trying to copy to the same location (main repo worktree)
+    local resolved_repo_root="$(cd "$REPO_ROOT" && pwd)"
+    local resolved_worktree="$(cd "$worktree_path" && pwd)"
+
+    if [ "$resolved_repo_root" = "$resolved_worktree" ]; then
+        log "Skipping env files sync to main repo (files already present)"
+        return 0
+    fi
+
+    # Copy .env if it exists
+    if [ -f "$source_env" ]; then
+        log "Copying .env to $worktree_path"
+        cp "$source_env" "$worktree_path/.env"
+    fi
+
+    # Copy .env.docker-compose if it exists
+    if [ -f "$source_env_docker" ]; then
+        log "Copying .env.docker-compose to $worktree_path"
+        cp "$source_env_docker" "$worktree_path/.env.docker-compose"
+    fi
+}
+
+# Function to sync all configurations to a worktree
+sync_configs_to_worktree() {
+    local worktree_path="$1"
+
+    copy_vscode_to_worktree "$worktree_path"
+    sync_claude_settings "$worktree_path"
+    sync_env_files "$worktree_path"
+}
+
+# Check if jq is available
+if ! command -v jq >/dev/null 2>&1; then
+    echo "❌ Error: jq is required but not installed. Please install jq first."
+    echo "   macOS: brew install jq"
+    echo "   Ubuntu/Debian: apt-get install jq"
+    echo "   Other: https://stedolan.github.io/jq/download/"
+    exit 1
+fi
+
+# Read base settings and extensions once (only needed for workspace generation)
+if [ "$SYNC_ONLY" = "false" ]; then
+    BASE_SETTINGS="$(read_vscode_settings)"
+    BASE_EXTENSIONS="$(read_vscode_extensions)"
+
+    log "Base settings: $(echo "$BASE_SETTINGS" | jq -c .)"
+    log "Base extensions: $(echo "$BASE_EXTENSIONS" | jq -c .)"
+fi
+
+# Collect all worktree paths with their branch names
+git worktree list --porcelain | awk '
+  /^worktree / { path=$2 }
+  /^branch /   {
+    branch=$2;
+    sub(/^refs\/heads\//, "", branch);
+    # Replace problematic characters in branch names for filenames
+    gsub(/[\/\\:*?"<>|]/, "-", branch);
+    printf("%s\t%s\n", path, branch)
+  }
+  /^HEAD / {
+    if (path) printf("%s\tmain\n", path)
+  }
+' | while IFS=$'\t' read -r worktree_path branch_name; do
+
+  # Skip if no branch name (shouldn't happen but be safe)
+  [ -n "$branch_name" ] || continue
+
+  # Always sync configurations to worktree
+  echo "📋 Syncing configs to $branch_name ($worktree_path)"
+  sync_configs_to_worktree "$worktree_path"
+
+  # Only create workspace files if not in sync-only mode
+  if [ "$SYNC_ONLY" = "false" ]; then
+    # Create workspace filename
+    workspace_file="$WORKSPACE_DIR/${REPO_NAME_CLEAN}-$branch_name.code-workspace"
+
+    log "Creating workspace for $branch_name at $worktree_path"
+
+    # Generate workspace JSON using jq (but don't include settings since they're now in the worktree)
+    jq -n \
+      --arg repo_name "$REPO_NAME" \
+      --arg branch_name "$branch_name" \
+      --arg path "$worktree_path" \
+      --argjson extensions "$BASE_EXTENSIONS" \
+      '{
+        folders: [
+          {
+            name: ($repo_name + " - " + $branch_name),
+            path: $path
+          }
+        ],
+        extensions: {
+          recommendations: $extensions
+        }
+      }' > "$workspace_file"
+
+    printf "✅ Created %s\n" "$(basename "$workspace_file")"
+  fi
+done
+
+echo ""
+if [ "$SYNC_ONLY" = "true" ]; then
+    echo "🎉 Configuration sync completed for all worktrees!"
+    echo ""
+    echo "📋 Synced configurations:"
+    echo "  • .vscode/ files (settings.json, tasks.json, launch.json, extensions.json)"
+    echo "  • .claude/settings.local.json"
+    echo ""
+    echo "💡 Each worktree now has its own .vscode and .claude configuration"
+    echo "   You can now open any worktree directly in VS Code or Claude Code"
+else
+    echo "🎉 Individual workspace files created in: $WORKSPACE_DIR"
+    echo ""
+    echo "📋 Usage:"
+    echo "  code \"$WORKSPACE_DIR/${REPO_NAME_CLEAN}-<branch-name>.code-workspace\""
+    echo ""
+    echo "💡 Shell helper function:"
+    echo "  ${REPO_NAME_CLEAN}_workspace() { code \"$WORKSPACE_DIR/${REPO_NAME_CLEAN}-\$1.code-workspace\"; }"
+    echo "  # Then use: ${REPO_NAME_CLEAN}_workspace main, ${REPO_NAME_CLEAN}_workspace feature-branch, etc."
+    echo ""
+    echo "🔧 Configuration sync:"
+    echo "  • Each worktree now has its own .vscode/ and .claude/ configuration"
+    echo "  • To update configs later, run: $0 --sync-only"
+fi
+echo ""
+echo "🔍 For verbose output, run with: VERBOSE=true $0"
