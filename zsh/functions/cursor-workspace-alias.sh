@@ -126,11 +126,12 @@ _cw_completion() {
     fi
 }
 
-# Enable tab completion (bash)
-complete -F _cw_completion cw
-
-# For zsh users, add this line instead of the bash completion:
-# compdef '_files -W "$HOME/$(basename "$(git rev-parse --show-toplevel 2>/dev/null)" | tr "[:upper:]" "[:lower:]" | sed "s/[^a-z0-9-]/-/g" 2>/dev/null)-workspaces" -g "*.code-workspace"' cw
+# Enable tab completion
+if [ -n "$BASH_VERSION" ]; then
+    complete -F _cw_completion cw
+elif [ -n "$ZSH_VERSION" ] && command -v compdef >/dev/null 2>&1; then
+    compdef '_files -W "$HOME/$(basename "$(git rev-parse --show-toplevel 2>/dev/null)" | tr "[:upper:]" "[:lower:]" | sed "s/[^a-z0-9-]/-/g" 2>/dev/null)-workspaces" -g "*.code-workspace"' cw
+fi
 
 # Usage Examples:
 # cw                        # Opens workspace for current branch/worktree
