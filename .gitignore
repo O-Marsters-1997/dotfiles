@@ -1,0 +1,2 @@
+# Secrets — never sync these across machines
+zsh/scripts/set_remote/.env
