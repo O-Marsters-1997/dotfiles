@@ -5,7 +5,7 @@
       "WebSearch(*)"
     ]
   },
-  "model": "opusplan",
+  "model": "opus",
   "hooks": {
     "PreToolUse": [
       {
@@ -36,7 +36,8 @@
   },
   "enabledPlugins": {
     "skill-creator@claude-plugins-official": true,
-    "gopls-lsp@claude-plugins-official": true
+    "gopls-lsp@claude-plugins-official": true,
+    "slack@claude-plugins-official": true
   },
   "effortLevel": "high"
 }

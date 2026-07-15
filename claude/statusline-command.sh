@@ -11,6 +11,10 @@ ctx_used=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empt
 ctx_reset=$(echo "$input" | jq -r '.rate_limits.five_hour.reset_at // empty')
 week_used=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty')
 
+ctx_input_tokens=$(echo "$input" | jq -r '.context_window.total_input_tokens // 0')
+ctx_output_tokens=$(echo "$input" | jq -r '.context_window.total_output_tokens // 0')
+ctx_tokens_used=$((ctx_input_tokens + ctx_output_tokens))
+
 parts=""
 
 # Directory (green, distinct from plan mode's yellow/orange)
@@ -69,6 +73,16 @@ if [ -n "$week_used" ]; then
   else
     parts="$parts $(printf '\033[1;33m[week:%s%%]\033[0m' "$week_int")"
   fi
+fi
+
+# Tokens used in current context window (dim, far right)
+if [ "$ctx_tokens_used" -gt 0 ]; then
+  tokens_fmt=$(awk -v n="$ctx_tokens_used" 'BEGIN {
+    if (n >= 1000000) printf "%.1fM", n/1000000;
+    else if (n >= 1000) printf "%.1fk", n/1000;
+    else printf "%d", n;
+  }')
+  parts="$parts $(printf '\033[2m%s tokens\033[0m' "$tokens_fmt")"
 fi
 
 printf '%s' "$parts"
