@@ -35,6 +35,7 @@ fi
 CURSOR_DIR="$HOME/Library/Application Support/Cursor/User"
 
 link "$DOTFILES/zsh/.zshrc"                   "$HOME/.zshrc"
+link "$DOTFILES/zsh"                          "$HOME/.config/zsh"
 link "$DOTFILES/cmux/settings.json"            "$HOME/.config/cmux/settings.json"
 link "$DOTFILES/cmux/cmux.json"                "$HOME/.config/cmux/cmux.json"
 link "$DOTFILES/ghostty/config"                "$HOME/.config/ghostty/config"
