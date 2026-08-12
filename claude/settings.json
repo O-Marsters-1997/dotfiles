@@ -183,7 +183,8 @@
       "Bash(rtk read .env.local)",
       "Bash(rtk read .env.production)"
     ],
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "additionalDirectories": ["/Users/ollymarsters/Documents/plain/"]
   },
   "model": "opus",
   "skillOverrides": {
