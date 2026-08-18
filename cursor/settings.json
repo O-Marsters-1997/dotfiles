@@ -8,7 +8,7 @@
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.formatOnSave": true,
   "[typescript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
+    "editor.defaultFormatter": "biomejs.biome"
   },
   "[typescriptreact]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -21,11 +21,17 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "workbench.editorAssociations": {
-    "git-rebase-todo": "default"
+    "git-rebase-todo": "default",
+    "*.md": "markdownCommenter.editor",
+    "*.html": "default"
   },
   "typescript.updateImportsOnFileMove.enabled": "always",
   "[go]": {
     "editor.defaultFormatter": "golang.go"
   },
-  "workbench.preferredLightColorTheme": "Monokai"
+  "workbench.preferredLightColorTheme": "Monokai",
+  "biome.suggestInstallingGlobally": false,
+  "playwright.reuseBrowser": true,
+  "markdown-docs.bookViewWidth": "5.2in",
+  "markdown-docs.bookViewMargin": "0.2in"
 }

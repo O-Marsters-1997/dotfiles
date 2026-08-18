@@ -1,0 +1,46 @@
+#!/bin/bash
+# add-alias [-f <alias-file>] <name> <command...>
+#
+# Appends an alias to zsh/aliases/<file>.sh (default: misc.sh).
+# The command may be many words; everything after <name> is the command.
+#
+#   add-alias gs 'git status -sb'
+#   add-alias -f docker dps 'docker ps --format "table {{.Names}}\t{{.Status}}"'
+set -euo pipefail
+
+usage() { echo "usage: add-alias [-f alias-file] <name> <command...>" >&2; exit 1; }
+
+file="misc"
+while getopts "f:" opt; do
+  case "$opt" in
+    f) file="$OPTARG" ;;
+    *) usage ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+[ $# -ge 2 ] || usage
+name="$1"
+shift
+cmd="$*"
+
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../aliases" && pwd)"
+target="$dir/${file%.sh}.sh"
+[ -f "$target" ] || { echo "no such alias file: $target" >&2; exit 1; }
+
+if grep -q "^alias ${name}=" "$target"; then
+  echo "alias '$name' already defined in $target" >&2
+  exit 1
+fi
+
+# Single quotes keep the command literal until the alias runs; fall back to
+# double quotes when the command itself contains a single quote.
+if [[ "$cmd" == *"'"* ]]; then
+  line="alias $name=\"$cmd\""
+else
+  line="alias $name='$cmd'"
+fi
+
+[ -n "$(tail -c1 "$target")" ] && echo >> "$target"
+echo "$line" >> "$target"
+echo "$target: $line"

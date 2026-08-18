@@ -31,4 +31,10 @@
     "command": "workbench.action.tasks.runTask",
     "args": "Open in Ghostty",
   },
+  // Opens skill-review as a tab beside the code. Shadows the default Problems panel binding.
+  {
+    "key": "cmd+shift+m",
+    "command": "simpleBrowser.show",
+    "args": "http://localhost:8420",
+  },
 ]

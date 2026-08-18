@@ -10,7 +10,7 @@ link() {
     echo "  backing up $dst → $dst.bak"
     mv "$dst" "$dst.bak"
   fi
-  ln -sf "$src" "$dst"
+  ln -sfn "$src" "$dst"
   echo "  linked $dst"
 }
 
@@ -21,6 +21,7 @@ link "$DOTFILES_DIR/CLAUDE.md"              "$CLAUDE_DIR/CLAUDE.md"
 link "$DOTFILES_DIR/RTK.md"                 "$CLAUDE_DIR/RTK.md"
 link "$DOTFILES_DIR/statusline-command.sh"  "$CLAUDE_DIR/statusline-command.sh"
 link "$DOTFILES_DIR/hooks"                  "$CLAUDE_DIR/hooks"
+link "$DOTFILES_DIR/rules"                  "$CLAUDE_DIR/rules"
 
 mkdir -p "$CLAUDE_DIR/commands"
 for f in "$DOTFILES_DIR/commands"/*; do
