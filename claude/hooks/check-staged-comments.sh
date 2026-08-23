@@ -35,10 +35,14 @@ HASH_EXTS=('*.py')
 STAGED=$(git -C "$DIR" diff --cached --name-only --diff-filter=ACM -- "${SLASH_EXTS[@]}" "${HASH_EXTS[@]}" 2>/dev/null)
 [ -z "$STAGED" ] && exit 0
 
-# comments.md permits directives outright, so a new build-tagged file or a lint
-# pragma must not read as a comment to clean.
-DIRECTIVES='^\+[[:space:]]*(//[[:space:]]*(go:|\+build|nolint|lint:ignore|@ts-|eslint-|prettier-ignore|biome-ignore|deno-lint)|/\*[[:space:]]*(eslint|prettier|biome)|#!|#[[:space:]]*(type:|noqa|pragma:|fmt:|mypy:|ruff:|pylint:|flake8:|-\*-))'
+# Only load-bearing directives are skipped, matching comments.md: deleting one
+# changes what the compiler, formatter or build does. Suppressions (@ts-ignore,
+# eslint-disable, # type: ignore, //nolint) are debt that has to argue for
+# itself there, so they stay in scope and get flagged like any other comment.
+DIRECTIVES='^\+[[:space:]]*(//[[:space:]]*(go:|\+build|prettier-ignore)|/\*[[:space:]]*prettier-ignore|#!|#[[:space:]]*(fmt:|-\*-))'
 
+# Line-leading only. Matching trailing comments would flag every staged URL in
+# a string literal, so the gate misses `x = 1  # noise` by design.
 ADDED=$( {
 	grep -E '^\+[[:space:]]*(//|/\*)' <<<"$(git -C "$DIR" diff --cached --diff-filter=ACM -- "${SLASH_EXTS[@]}" 2>/dev/null)"
 	grep -E '^\+[[:space:]]*#' <<<"$(git -C "$DIR" diff --cached --diff-filter=ACM -- "${HASH_EXTS[@]}" 2>/dev/null)"
