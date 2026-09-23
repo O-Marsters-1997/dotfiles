@@ -41,7 +41,6 @@ source $ZSH/oh-my-zsh.sh
 ### -------------- PATH -------------- ###
 PATH=$(brew --prefix)/opt/findutils/libexec/gnubin:$PATH
 PATH=~/documents/bin:$PATH
-PATH=~/.config/zsh/scripts:$PATH
 export PATH=$PATH:/usr/local/bin
 
 command -v pyenv >/dev/null && eval "$(pyenv init -)"

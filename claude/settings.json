@@ -244,6 +244,7 @@
     "skill-creator@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true,
     "slack@claude-plugins-official": true,
+    "vercel@claude-plugins-official": true,
     "ponytail@ponytail": true,
     "create-adhoc-linear-issue@plain-marketplace": true
   },

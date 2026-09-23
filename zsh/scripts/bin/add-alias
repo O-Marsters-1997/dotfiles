@@ -1,0 +1,140 @@
+#!/usr/bin/env zsh
+#
+# add-alias — GUI popup to add a shell alias to one of your ~/.config/zsh/aliases
+# category files. Runs from anywhere (this dir is on PATH). Uses swiftDialog for a
+# single native modal; installs it via Homebrew on first run if missing.
+#
+set -eo pipefail
+
+ALIASES_DIR="${HOME}/.config/zsh/aliases"
+NEW_OPT="➕ New category…"
+
+die_gui() { osascript -e "display alert \"add-alias\" message \"$1\" as critical" >/dev/null 2>&1; exit 1; }
+
+### ---- ensure swiftDialog is available ------------------------------------ ###
+DIALOG="$(command -v dialog 2>/dev/null || true)"
+if [[ -z "$DIALOG" || ! -x "$DIALOG" ]]; then
+  answer="$(osascript \
+    -e 'display dialog "swiftDialog is required for the add-alias popup.\n\nInstall it now with Homebrew?" buttons {"Not now","Install"} default button "Install" with title "add-alias" with icon note' \
+    -e 'button returned of result' 2>/dev/null || true)"
+  [[ "$answer" == "Install" ]] || exit 0
+  command -v brew >/dev/null 2>&1 || die_gui "Homebrew not found — install it first, then re-run add-alias."
+  brew install --cask swiftdialog || die_gui "Failed to install swiftDialog (brew install --cask swiftdialog)."
+  DIALOG="$(command -v dialog 2>/dev/null || echo /usr/local/bin/dialog)"
+  [[ -x "$DIALOG" ]] || die_gui "swiftDialog installed but 'dialog' was not found on PATH."
+fi
+
+### ---- helpers ------------------------------------------------------------- ###
+# Parse the main modal's JSON into safely-quoted shell assignments.
+parse_main() {
+  /usr/bin/env python3 - <<'PY'
+import json, sys, shlex
+d = json.load(sys.stdin)
+c = d.get("Category")
+if isinstance(c, dict):
+    idx, val = c.get("selectedIndex"), c.get("selectedValue")
+else:
+    idx, val = d.get("SelectedIndex"), d.get("SelectedOption")
+q = lambda x: shlex.quote("" if x is None else str(x))
+print("A_NAME=" + q(d.get("Alias name", "").strip()))
+print("A_CMD="  + q(d.get("Command", "")))
+print("A_IDX="  + q(idx))
+print("A_VAL="  + q(val))
+PY
+}
+
+# Read a single top-level string field from JSON on stdin.
+json_field() {
+  /usr/bin/env python3 -c 'import json,sys; print(json.load(sys.stdin).get(sys.argv[1],""))' "$1"
+}
+
+### ---- build category list from existing alias files ---------------------- ###
+typeset -a cat_names cat_files
+for f in "$ALIASES_DIR"/*.sh(N); do
+  header="$(head -1 -- "$f")"
+  if [[ "$header" == \#* ]]; then
+    name="${${header#\#}## }"          # strip leading '#' and spaces
+  else
+    name="${(C)${f:t:r}}"              # filename (no ext), capitalised
+  fi
+  cat_names+=("${name//,/ }")           # commas would break --selectvalues
+  cat_files+=("$f")
+done
+
+if (( ${#cat_names} )); then
+  sel="${(j:,:)cat_names},${NEW_OPT}"
+  default="${cat_names[1]}"
+else
+  sel="${NEW_OPT}"
+  default="${NEW_OPT}"
+fi
+
+### ---- main modal ---------------------------------------------------------- ###
+json="$("$DIALOG" \
+  --title "Add alias" \
+  --titlefont "size=26,weight=medium" \
+  --message "Create a shell alias and file it under a category." \
+  --messagefont "size=14" \
+  --icon "SF=terminal,color=blue" --iconsize 80 \
+  --textfield "Alias name,required,prompt=e.g. gs" \
+  --textfield "Command,required,prompt=e.g. git status" \
+  --selecttitle "Category,required" \
+  --selectvalues "$sel" \
+  --selectdefault "$default" \
+  --button1text "Add" \
+  --button2text "Cancel" \
+  --width 580 --height 340 --position center \
+  --moveable --ontop --json 2>/dev/null)" || exit 0
+
+eval "$(printf '%s' "$json" | parse_main)"
+
+[[ -n "$A_NAME" ]] || die_gui "Alias name was empty."
+[[ -n "$A_CMD"  ]] || die_gui "Command was empty."
+
+### ---- resolve target file (existing or new category) --------------------- ###
+if [[ "$A_VAL" == "$NEW_OPT" ]] || (( ${A_IDX:-0} >= ${#cat_files} )); then
+  njson="$("$DIALOG" \
+    --title "New category" \
+    --titlefont "size=24,weight=medium" \
+    --message "Name the new category — a new file is created under aliases/." \
+    --messagefont "size=14" \
+    --icon "SF=folder.badge.plus,color=green,weight=light" --iconsize 46 \
+    --textfield "Category name,required,prompt=e.g. Cloud Tools" \
+    --button1text "Create" --button2text "Cancel" \
+    --width 560 --height 340 --position center \
+    --moveable --ontop --json 2>/dev/null)" || exit 0
+
+  cat_display="$(printf '%s' "$njson" | json_field "Category name")"
+  cat_display="${${cat_display## }%% }"
+  slug="${(L)cat_display}"; slug="${slug// /-}"; slug="${slug//[^a-z0-9-]/}"
+  [[ -n "$slug" ]] || die_gui "Category name produced an empty filename."
+  target="$ALIASES_DIR/$slug.sh"
+  [[ -f "$target" ]] || printf '# %s\n' "$cat_display" > "$target"
+else
+  local i=$(( A_IDX + 1 ))              # swiftDialog index is 0-based, zsh arrays 1-based
+  target="${cat_files[$i]}"
+  cat_display="${cat_names[$i]}"
+fi
+
+### ---- append the alias ---------------------------------------------------- ###
+# Escape so the command is stored literally inside double quotes, matching the
+# repo's existing style (e.g. deferred $(...) expansion).
+esc="$A_CMD"
+esc="${esc//\\/\\\\}"
+esc="${esc//\"/\\\"}"
+esc="${esc//\$/\\\$}"
+esc="${esc//\`/\\\`}"
+
+[[ -n "$(tail -c1 -- "$target" 2>/dev/null)" ]] && printf '\n' >> "$target"   # ensure trailing newline
+printf 'alias %s="%s"\n' "$A_NAME" "$esc" >> "$target"
+
+### ---- confirm ------------------------------------------------------------- ###
+"$DIALOG" \
+  --title "Alias added" \
+  --titlefont "size=24,weight=medium" \
+  --message "**${A_NAME}** → \`${A_CMD}\`  \nFiled under **${cat_display}** (\`${target:t}\`).  \n\nOpen a new shell or run \`source ~/.zshrc\` to start using it." \
+  --messagefont "size=14" \
+  --icon "SF=checkmark.circle.fill,color=green" --iconsize 46 \
+  --button1text "Done" \
+  --width 560 --height 340 --position center \
+  --moveable --ontop >/dev/null 2>&1 || true
