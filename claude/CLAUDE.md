@@ -10,9 +10,3 @@ add-alias [-f <alias-file>] <name> <command...>   # default file: aliases/misc.s
 add-alias gs 'git status -sb'
 add-alias -f docker dps 'docker ps'
 ```
-
-# Writing prose
-
-Before writing any user-facing prose, load the `unslop` skill: PR titles and
-bodies, READMEs, docs, commit messages, issue text, and messages to a human.
-Not for code, config, or logs.

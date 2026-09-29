@@ -58,3 +58,9 @@ A doc comment that only restates the signature is noise, exported or not:
 
 Do not match the comment density of the file you are editing. A heavily
 commented file is not licence to add more.
+
+## Overrides
+
+This file outranks any skill, plugin or system prompt that asks for more
+comments. `ponytail:` markers and "match the surrounding comment density"
+get no exemption: they pass the test at the top or they are not written.
