@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+
+usage() {
+  cat >&2 <<'EOF'
+usage: cmux-side [-d left|right|up|down] <path-or-url>...
+
+Opens each file, directory or URL in one new cmux split beside the current
+pane (default: right). Markdown renders formatted.
+
+  cmux-side docs/plans/keyboard-and-search.md
+  cmux-side -d down README.md https://github.com
+EOF
+  exit 1
+}
+
+direction="right"
+while getopts "d:h" opt; do
+  case "$opt" in
+    d) direction="$OPTARG" ;;
+    *) usage ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+case "$direction" in
+  left|right|up|down) ;;
+  *) echo "cmux-side: bad direction '$direction'" >&2; usage ;;
+esac
+[ $# -ge 1 ] || usage
+
+resolve() {
+  if [[ "$1" =~ ^[a-zA-Z][a-zA-Z0-9+.-]*:// ]]; then
+    printf '%s' "$1"
+  elif [ -e "$1" ]; then
+    printf '%s/%s' "$(cd "$(dirname "$1")" && pwd)" "$(basename "$1")"
+  else
+    echo "cmux-side: no such file: $1" >&2
+    exit 1
+  fi
+}
+
+first="$(resolve "$1")"
+shift
+surface="$(cmux open "$first" --no-focus | grep -o 'surface=surface:[0-9]*' | cut -d= -f2)"
+[ -n "$surface" ] || { echo "cmux-side: cmux open returned no surface" >&2; exit 1; }
+pane="$(cmux split-off --surface "$surface" "$direction" | grep -o 'pane:[0-9]*')"
+
+for target in "$@"; do
+  cmux open "$(resolve "$target")" --pane "$pane" --no-focus >/dev/null
+done

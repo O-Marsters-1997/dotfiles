@@ -8,6 +8,7 @@ alias obspl="cd /Users/olly/Documents/My\ Notes/My_Obsidian_Notes/.obsidian/plug
 # Projects
 ## System
 alias zshcfg="cd /Users/olly/.config/zsh && code ."
+alias mcc="cd /Users/olly/Documents/coding/ai-development/my-claude-code"
 ## Itinerary Planner
 alias itp="cd /Users/olly/Documents/Coding-Practice/Projects/React/itinerary-planer && code ."
 ## Obsidian
