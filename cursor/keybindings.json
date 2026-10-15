@@ -37,4 +37,12 @@
     "command": "simpleBrowser.show",
     "args": "http://localhost:8420",
   },
+  {
+    "key": "ctrl+alt+l",
+    "command": "editor.action.insertSnippet",
+    "args": {
+      "snippet": "${LINE_COMMENT} REFLECT: $0",
+    },
+    "when": "editorTextFocus && !editorReadonly",
+  },
 ]
