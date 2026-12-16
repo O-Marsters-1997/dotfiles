@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/pamburus/hl/v0.36.5/schema/json/config.schema.json
+
+theme: rose-pine-moon
+theme-overlays: []
+
+time-format: "%H:%M:%S.%3N"
+time-zone: Europe/London
+
+formatting:
+  message:
+    format: delimited
+  punctuation:
+    field-key-value-separator: "="
+    level-left-separator: " "
+    level-right-separator: " "
+    message-delimiter: { ascii: "|", unicode: "│" }
+    hidden-fields-indicator: { ascii: "...", unicode: " …" }

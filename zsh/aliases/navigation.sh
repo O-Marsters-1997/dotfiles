@@ -16,3 +16,5 @@ alias itp="cd /Users/olly/Documents/Coding-Practice/Projects/React/itinerary-pla
 # Syncing with cloud
 alias bup="cd /Users/olly/Documents/bin && bash backup.sh && cd -"
 alias psync="cd /Users/olly/Documents/bin && bash pCloudSync.sh && cd -"
+
+alias herdr="cd ~/Documents/coding/personal/herdr"

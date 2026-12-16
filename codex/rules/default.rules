@@ -269,3 +269,5 @@ prefix_rule(pattern=["rtk", "gh", "run", "view", "36116989553", "--log-failed"],
 prefix_rule(pattern=["rtk", "git", "add", "internal/queue/broker_integration_test.go"], decision="allow")
 prefix_rule(pattern=["rtk", "gh", "run", "watch", "36121135129", "--exit-status", "--interval", "10"], decision="allow")
 prefix_rule(pattern=["rtk", "gh", "run", "list", "--limit", "3"], decision="allow")
+prefix_rule(pattern=["rtk", "gh", "pr", "list", "--state", "merged", "--limit", "5", "--json", "title"], decision="allow")
+prefix_rule(pattern=["./setup.sh"], decision="allow")

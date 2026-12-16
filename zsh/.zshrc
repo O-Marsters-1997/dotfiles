@@ -102,3 +102,7 @@ case ":$PATH:" in
   *) export PATH="$PNPM_HOME/bin:$PATH" ;;
 esac
 # pnpm end
+
+[ -f /Users/olly/.claude/completions/reflect.zsh ] && source /Users/olly/.claude/completions/reflect.zsh
+export NOTION_API_TOKEN=
+export NOTION_API_TOKEN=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

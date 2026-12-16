@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/pamburus/hl/v0.36.5/schema/json/theme.schema.v1.json
+
+version: "1.1"
+tags: [dark, truecolor]
+
+styles:
+  primary: { foreground: "#e0def4", modes: [-faint] }
+  secondary: { foreground: "#6e6a86", modes: [-faint] }
+  muted: { foreground: "#56526e", modes: [-faint] }
+  strong: { foreground: "#e0def4", modes: [-faint, bold] }
+  accent: { foreground: "#908caa", modes: [-faint] }
+  accent-secondary: { foreground: "#6e6a86", modes: [-faint, italic] }
+  message: { foreground: "#e0def4", modes: [-faint, -bold] }
+  syntax: { foreground: "#6e6a86", modes: [-faint, -bold] }
+  key: { foreground: "#908caa", modes: [-faint] }
+  value: { foreground: "#e0def4", modes: [-faint] }
+  level: { modes: [-faint, bold] }
+
+  trace: { foreground: "#6e6a86" }
+  debug: { foreground: "#c4a7e7" }
+  info: { foreground: "#9ccfd8" }
+  warning: { foreground: "#f6c177" }
+  error: { foreground: "#eb6f92" }
+
+elements:
+  time: { style: secondary }
+  level: { style: muted }
+  logger: { style: accent-secondary }
+  caller: { style: accent-secondary }
+  message-delimiter: { style: muted }
+  field: { style: muted }
+  key: { style: key }
+  ellipsis: { style: muted }
+  string: { foreground: "#ea9a97", modes: [-faint] }
+  number: { foreground: "#3e8fb0", modes: [-faint, bold] }
+  boolean: { foreground: "#c4a7e7", modes: [-faint] }
+  "null": { foreground: "#6e6a86", modes: [-faint, italic] }
+
+levels:
+  trace:
+    message: { style: [message, trace] }
+  debug:
+    message: { style: [message, secondary] }
+  warning:
+    message: { style: [message, warning] }
+  error:
+    level-inner: { foreground: "#232136", background: "#eb6f92", modes: [-faint, bold] }
+    message: { style: [message, error], modes: [bold] }
+
+indicators:
+  sync:
+    failed:
+      inner:
+        style: { foreground: "#f6c177", modes: [bold] }
