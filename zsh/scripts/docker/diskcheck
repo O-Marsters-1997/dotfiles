@@ -1,0 +1,35 @@
+#!/bin/zsh
+# Usage: diskcheck — where the disk is going: free space, Go cache, Docker, worktrees, git garbage.
+
+section() { print "\n== $1"; }
+mb() { du -sk "$1" 2>/dev/null | awk '{printf "%.1f GB", $1/1048576}'; }
+
+section "Disk"
+df -h /System/Volumes/Data | awk 'NR==2 {print $4 " free of " $2 " (" $5 " used)"}'
+
+section "Go build cache"
+gocache=$(go env GOCACHE 2>/dev/null)
+[[ -n $gocache ]] && print "$(mb $gocache)  $gocache" || print "go not found"
+
+section "Docker"
+raw=~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw
+[[ -f $raw ]] && print "Docker.raw on disk: $(mb $raw)"
+if command -v timeout >/dev/null; then t=(timeout 20); else t=(); fi
+$t docker system df 2>/dev/null || print "daemon not responding (stopped or hung)"
+
+section "Worktrees"
+find ~/Documents/coding ~/dotfiles* -maxdepth 3 -name .git -type f 2>/dev/null | wc -l | awk '{print $1 " linked worktrees (node_modules are APFS clones; du overcounts them)"}'
+
+section "Abandoned git temp packs (command-centre)"
+packs=(~/Library/Application\ Support/command-centre/repos/*/*/.git/objects/pack/tmp_*(N))
+if (( ${#packs} )); then
+  print "${#packs} files, $(du -ck $packs | awk 'END {printf "%.1f GB", $1/1048576}')"
+else
+  print "none"
+fi
+
+section "Free up"
+print "docker image prune -a --filter until=168h   # unused images older than a week"
+print "docker builder prune                        # build cache"
+print "docker volume prune                         # anonymous volumes only; named DB volumes stay"
+print "go clean -cache                             # Go build cache"
