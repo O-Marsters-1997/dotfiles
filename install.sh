@@ -47,6 +47,4 @@ link "$DOTFILES/cursor/snippets"               "$CURSOR_DIR/snippets"
 
 echo "Done. Backups (if any) in $BACKUP_DIR"
 
-# Claude Code has its own installer (links into ~/.claude/).
-bash "$DOTFILES/claude/install.sh"
 bash "$DOTFILES/codex/install.sh"

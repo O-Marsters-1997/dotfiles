@@ -19,8 +19,6 @@ command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"
 
 export EDITOR=nano
 export VISUAL=nano
-export GOPRIVATE=github.com/eucalyptusvc/*
-export GITHUB_ACCESS_TOKEN=$(security find-generic-password -a $USER -s "gh-packages" -w 2>/dev/null)
 
 ### -------------- SOURCE -------------- ###
 for FILE in "$HOME"/.config/zsh/aliases/*; do
@@ -40,7 +38,7 @@ source $ZSH/oh-my-zsh.sh
 
 ### -------------- PATH -------------- ###
 PATH=$(brew --prefix)/opt/findutils/libexec/gnubin:$PATH
-PATH=~/documents/bin:$PATH
+PATH=~/Documents/bin:$PATH
 export PATH=$PATH:/usr/local/bin
 
 command -v pyenv >/dev/null && eval "$(pyenv init -)"
@@ -96,13 +94,11 @@ command -v tp >/dev/null && { eval "$(tp shell-init)"; eval "$(tp completion zsh
 export PATH="/opt/homebrew/bin:$PATH"
 
 # pnpm
-export PNPM_HOME="/Users/olly/Library/pnpm"
+export PNPM_HOME="$HOME/Library/pnpm"
 case ":$PATH:" in
   *":$PNPM_HOME/bin:"*) ;;
   *) export PATH="$PNPM_HOME/bin:$PATH" ;;
 esac
 # pnpm end
 
-[ -f /Users/olly/.claude/completions/reflect.zsh ] && source /Users/olly/.claude/completions/reflect.zsh
-export NOTION_API_TOKEN=
-export NOTION_API_TOKEN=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
+[ -f "$HOME/.claude/completions/reflect.zsh" ] && source "$HOME/.claude/completions/reflect.zsh"

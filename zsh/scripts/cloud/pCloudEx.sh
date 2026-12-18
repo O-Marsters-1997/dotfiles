@@ -3,8 +3,8 @@
 set -e
 
 # Setting variables
-local_dir="/Users/olly/Documents/Coding-Practice"
-dest_dir="/Users/olly/pCloud Drive/Documents/Live Documents"
+local_dir="$HOME/Documents/Coding-Practice"
+dest_dir="$HOME/pCloud Drive/Documents/Live Documents"
 
 # run the sync
 rsync -arv --delete --delete-excluded  \

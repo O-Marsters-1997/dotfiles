@@ -17,4 +17,3 @@ link() {
 link "$dotfiles_dir/config.toml" "$codex_dir/config.toml"
 link "$dotfiles_dir/AGENTS.md" "$codex_dir/AGENTS.md"
 link "$dotfiles_dir/rules/default.rules" "$codex_dir/rules/default.rules"
-link "$dotfiles_dir/../claude/rules/comments.md" "$codex_dir/comments.md"
