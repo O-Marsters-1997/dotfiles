@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-rules="$repo/codex/rules/default.rules"
+rules="$repo/codex/rules/shared.rules"
 
 expect_allow() {
   codex execpolicy check --rules "$rules" -- "$@" | jq -e '.decision == "allow"' >/dev/null

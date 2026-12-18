@@ -2,31 +2,14 @@ model = "gpt-6-sol"
 model_reasoning_effort = "medium"
 
 [tui]
-screen_reader_detection_done = true
 status_line = ["five-hour-limit", "weekly-limit", "current-dir", "git-branch", "model", "used-tokens"]
 
-[tui.model_availability_nux]
-gpt-6-astra = 4
+[features]
+hooks = true
 
-[projects."/Users/olly/Documents/coding/ai-development"]
-trust_level = "trusted"
-
-[projects."/Users/olly/Documents/coding/job-hunting/job-scraper"]
-trust_level = "trusted"
-
-[projects."/Users/olly/dotfiles"]
-trust_level = "trusted"
-
-[projects."/Users/olly/Documents/coding/ai-development/my-claude-code"]
-trust_level = "trusted"
-
-[[skills.config]]
-path = "/Users/olly/.agents/skills/request-refactor-plan/SKILL.md"
-enabled = false
-
-[[skills.config]]
-path = "/Users/olly/.agents/skills/update-project-docs/SKILL.md"
-enabled = false
+[mcp_servers.codegraph]
+command = "codegraph"
+args = ["serve", "--mcp"]
 
 [marketplaces.ponytail]
 source_type = "git"
