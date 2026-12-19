@@ -1,0 +1,15 @@
+brew "neovim"
+brew "tree-sitter-cli"
+
+brew "lua-language-server"
+brew "typescript"
+brew "gopls"
+brew "rust-analyzer"
+brew "basedpyright"
+brew "ruff"
+brew "taplo"
+brew "stylua"
+brew "prettier"
+
+brew "delve"
+brew "node"

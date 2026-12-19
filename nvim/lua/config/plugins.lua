@@ -7,6 +7,7 @@ vim.api.nvim_create_autocmd("PackChanged", {
 })
 
 local gh = function(repo) return "https://github.com/" .. repo end
+local work = vim.env.NVIM_WORK == "1"
 
 vim.pack.add({
   gh("navarasu/onedark.nvim"),
@@ -17,9 +18,7 @@ vim.pack.add({
   { src = gh("saghen/blink.cmp"), version = vim.version.range("1.*") },
   gh("stevearc/conform.nvim"),
   gh("neovim/nvim-lspconfig"),
-  gh("mason-org/mason.nvim"),
-  gh("mason-org/mason-lspconfig.nvim"),
-  gh("WhoIsSethDaniel/mason-tool-installer.nvim"),
+  gh("mfussenegger/nvim-dap"),
 }, { confirm = false })
 
 local parsers = {
@@ -58,20 +57,13 @@ require("blink.cmp").setup({
   keymap = { preset = "default" },
   completion = { documentation = { auto_show = true, auto_show_delay_ms = 300 } },
   signature = { enabled = true },
-  fuzzy = { implementation = "prefer_rust_with_warning" },
+  fuzzy = { implementation = work and "lua" or "prefer_rust_with_warning" },
 })
 
-require("mason").setup()
-require("mason-tool-installer").setup({
-  ensure_installed = {
-    "lua_ls", "ts_ls", "gopls", "rust_analyzer", "basedpyright", "ruff", "taplo",
-    "stylua", "prettier",
-  },
-})
 vim.lsp.config("lua_ls", {
   settings = { Lua = { diagnostics = { globals = { "vim" } }, workspace = { checkThirdParty = false } } },
 })
-require("mason-lspconfig").setup()
+vim.lsp.enable({ "lua_ls", "tsc","gopls", "rust_analyzer", "basedpyright", "ruff", "taplo" })
 
 require("conform").setup({
   formatters_by_ft = {

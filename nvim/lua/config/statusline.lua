@@ -18,6 +18,11 @@ local function diagnostics()
   return table.concat(parts, " ")
 end
 
+local function debug_status()
+  local status = package.loaded.dap and require("dap").status() or ""
+  return status ~= "" and "%#StlWarn#⏵ " .. status .. "  " or ""
+end
+
 function _G.herdr_statusline()
   local mode = modes[vim.api.nvim_get_mode().mode:sub(1, 1)] or { "NORMAL", "StlDim" }
   local name = vim.fn.expand("%:t")
@@ -29,6 +34,7 @@ function _G.herdr_statusline()
     vim.bo.modified and " %#StlModified#●" or "",
     (dir ~= "." and name ~= "") and "  %#StlDim#" .. dir or "",
     "%=",
+    debug_status(),
     diagnostics(),
     branch and "  %#StlDim#⎇ " .. branch or "",
     "  %#StlDim#" .. vim.bo.filetype,

@@ -48,3 +48,4 @@ link "$DOTFILES/cursor/snippets"               "$CURSOR_DIR/snippets"
 echo "Done. Backups (if any) in $BACKUP_DIR"
 
 bash "$DOTFILES/codex/install.sh"
+bash "$DOTFILES/nvim/install.sh"
