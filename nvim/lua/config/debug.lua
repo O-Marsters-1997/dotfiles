@@ -63,6 +63,37 @@ vim.fn.sign_define("DapLogPoint", { text = "◇", texthl = "DiagnosticInfo" })
 vim.fn.sign_define("DapBreakpointRejected", { text = "○", texthl = "DiagnosticHint" })
 vim.fn.sign_define("DapStopped", { text = "▶", texthl = "DiagnosticOk", linehl = "Visual" })
 
+require("nvim-dap-virtual-text").setup({ commented = false })
+
+local hover_saved = {}
+local function hover_map(buf)
+  if hover_saved[buf] or not vim.api.nvim_buf_is_valid(buf) then return end
+  hover_saved[buf] = vim.fn.maparg("K", "n", false, true)
+  vim.keymap.set("n", "K", widgets.hover, { buffer = buf, desc = "Inspect value" })
+end
+local hover_group = vim.api.nvim_create_augroup("dap-hover", {})
+dap.listeners.after.event_initialized.hover = function()
+  vim.api.nvim_create_autocmd("BufEnter", { group = hover_group, callback = function(ev) hover_map(ev.buf) end })
+  for _, win in ipairs(vim.api.nvim_list_wins()) do hover_map(vim.api.nvim_win_get_buf(win)) end
+end
+local session_end = vim.schedule_wrap(function()
+  if dap.session() then return end
+  local virtual_text = require("nvim-dap-virtual-text/virtual_text")
+  virtual_text.clear_virtual_text()
+  virtual_text.clear_last_frames()
+  vim.api.nvim_clear_autocmds({ group = hover_group })
+  for buf, saved in pairs(hover_saved) do
+    if vim.api.nvim_buf_is_valid(buf) then
+      pcall(vim.keymap.del, "n", "K", { buffer = buf })
+      if saved.buffer == 1 then vim.api.nvim_buf_call(buf, function() vim.fn.mapset("n", false, saved) end) end
+    end
+  end
+  hover_saved = {}
+end)
+dap.listeners.after.event_terminated.hover = session_end
+dap.listeners.after.event_exited.hover = session_end
+dap.listeners.after.disconnect.hover = session_end
+
 local sidebar = function(kind)
   local bar
   return function()
