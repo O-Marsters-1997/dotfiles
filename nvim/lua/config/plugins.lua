@@ -19,6 +19,7 @@ vim.pack.add({
   gh("stevearc/conform.nvim"),
   gh("neovim/nvim-lspconfig"),
   gh("mfussenegger/nvim-dap"),
+  gh("theHamsta/nvim-dap-virtual-text"),
 }, { confirm = false })
 
 local parsers = {
